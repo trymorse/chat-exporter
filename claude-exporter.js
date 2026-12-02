@@ -106,14 +106,25 @@
 	const closeButton = button("Close");
 	for (const b of [saveButton, closeButton, quietReport])
 		b.style.display = "none";
-	// Once there's a file to bring: Morse's Import, in a tab of its own, for the file to be chosen.
-	const openMorse = document.createElement("a");
-	openMorse.textContent = "Open Morse";
-	openMorse.href = MORSE;
-	openMorse.target = "_blank";
-	openMorse.rel = "noopener";
+	const extension =
+		typeof globalThis.__morseExtension?.hand === "function"
+			? globalThis.__morseExtension
+			: undefined;
+	const openMorse = document.createElement(extension ? "button" : "a");
+	if (extension) {
+		openMorse.type = "button";
+		openMorse.textContent = "Open in Morse";
+		openMorse.addEventListener("click", (event) => {
+			if (event.isTrusted) extension.open();
+		});
+	} else {
+		openMorse.textContent = "Open Morse";
+		openMorse.href = MORSE;
+		openMorse.target = "_blank";
+		openMorse.rel = "noopener";
+	}
 	openMorse.style.cssText =
-		"border-radius:8px;padding:7px 12px;font:inherit;background:#111;color:#fff;text-decoration:none;";
+		"border:0;cursor:pointer;border-radius:8px;padding:7px 12px;font:inherit;background:#111;color:#fff;text-decoration:none;";
 	openMorse.style.display = "none";
 	buttons.append(openMorse);
 	const note = document.createElement("div");
@@ -337,9 +348,11 @@
 			await pressed(
 				partway || !stopped ? `Save file ${nth}` : `Save the last file`,
 			);
+		const blob = saved(file);
 		const a = document.createElement("a");
-		a.href = URL.createObjectURL(saved(file));
+		a.href = URL.createObjectURL(blob);
 		a.download = nth > 1 ? `claude-export-${nth}.json` : "claude-export.json";
+		extension?.hand({ name: a.download, file: blob });
 		document.body.append(a);
 		a.click();
 		a.remove();
@@ -883,7 +896,7 @@
 			.join("");
 		say(
 			what,
-			`${count(total.chats, "chat")} and ${count(total.messages, "message")}${several ? `, in ${total.files} files` : ""}.${lost} Now open Morse and choose ${several ? "them" : "it"} from your downloads, with the ZIPs of Claude's own export if you have them.${after}`,
+			`${count(total.chats, "chat")} and ${count(total.messages, "message")}${several ? `, in ${total.files} files` : ""}.${lost}${extension ? " Choose Open in Morse to bring your chats in, and add the ZIPs of Claude's own export there if you have them." : ` Now open Morse and choose ${several ? "them" : "it"} from your downloads, with the ZIPs of Claude's own export if you have them.`}${after}`,
 		);
 	}
 
